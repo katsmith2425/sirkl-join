@@ -141,6 +141,14 @@
       display: none;
     }
 
+    .fallback {
+      margin: 4px 0 0;
+      font-size: 0.95rem;
+      line-height: 1.45;
+      color: var(--muted);
+      text-align: center;
+    }
+
     .btn:focus-visible {
       outline: 3px solid rgba(45, 212, 191, 0.7);
       outline-offset: 2px;
@@ -161,6 +169,7 @@
 
     <div class="actions">
       <button id="join-btn" class="btn primary" type="button" hidden>Join Sirkl</button>
+      <p id="join-fallback" class="fallback" hidden>Button not working? Open Sirkl, tap Join a Sirkl, and enter <strong id="join-fallback-code"></strong>.</p>
       <a id="ios-btn" class="btn subdued" href="https://apps.apple.com/us/app/sirkl-private-groups/id6781485563">Install for iPhone</a>
       <a id="android-btn" class="btn subdued" href="https://play.google.com/store/apps/details?id=com.sirkl.app&amp;pcampaignid=web_share">Install for Android</a>
     </div>
@@ -169,17 +178,19 @@
   <script>
     (function () {
       var params = new URLSearchParams(window.location.search);
-      var code = (params.get("code") || "").trim();
+      var code = (params.get("code") || "").trim().replace(/\D/g, "");
       var invite = document.getElementById("invite");
       var generic = document.getElementById("generic");
 
       if (code) {
         document.getElementById("code").textContent = code;
+        document.getElementById("join-fallback-code").textContent = code;
+        document.getElementById("join-fallback").hidden = false;
         invite.hidden = false;
         var joinBtn = document.getElementById("join-btn");
         joinBtn.hidden = false;
         joinBtn.addEventListener("click", function () {
-          window.location.href = "sirkl://invite?token=" + code;
+          window.location.href = "sirkl://invite?token=" + encodeURIComponent(code);
         });
       } else {
         generic.hidden = false;
