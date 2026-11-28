@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0f172a">
+  <title>Events calendar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --teal: #2dd4bf;
+      --teal-deep: #14b8a6;
+      --navy: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --bg: #f8fafc;
+      --white: #fff;
+    }
+
+    * { box-sizing: border-box; }
+
+    [hidden] { display: none !important; }
+
+    html, body {
+      margin: 0;
+      background: #fff;
+      color: var(--navy);
+    }
+
+    body {
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    img { max-width: 100%; }
+
+    :focus-visible {
+      outline: 3px solid rgba(45, 212, 191, 0.7);
+      outline-offset: 2px;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 20px 16px 0;
+      min-width: 0;
+    }
+
+    .cal-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .cal-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      object-fit: cover;
+      flex: 0 0 44px;
+    }
+
+    .cal-name {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      overflow-wrap: anywhere;
+    }
+
+    .cal-sub {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+      font-weight: 500;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .segment {
+      display: inline-flex;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--bg);
+    }
+
+    .segment button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 999px;
+    }
+
+    .segment button[aria-pressed="true"] {
+      background: var(--teal);
+      color: var(--navy);
+    }
+
+    .filter {
+      position: relative;
+      margin-left: auto;
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    .filter-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 100%;
+      min-width: 0;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--white);
+      font-weight: 600;
+    }
+
+    .filter-label {
+      min-width: 0;
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .filter-panel {
+      position: absolute;
+      z-index: 5;
+      top: calc(100% + 6px);
+      right: 0;
+      width: 260px;
+      max-height: 280px;
+      overflow: auto;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+    }
+
+    .filter-search {
+      display: block;
+      width: 100%;
+      margin-bottom: 6px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 16px;
+    }
+
+    .option {
+      display: block;
+      width: 100%;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+
+    .option[aria-selected="true"] {
+      background: rgba(45, 212, 191, 0.2);
+      font-weight: 700;
+    }
+
+    .option:hover { background: var(--bg); }
+
+    .filter-empty {
+      margin: 8px 6px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 18px;
+      margin-top: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .tabs button {
+      margin-bottom: -1px;
+      padding: 8px 0;
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: none;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .tabs button[aria-selected="true"] {
+      color: var(--navy);
+      border-bottom-color: var(--teal);
+    }
+
+    .day-heading {
+      margin: 22px 0 0;
+      font-size: 0.98rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+      min-width: 0;
+    }
+
+    .card.past { opacity: 0.72; }
+
+    .card-main {
+      display: flex;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .thumb {
+      width: 112px;
+      flex: 0 0 112px;
+      aspect-ratio: 16 / 9;
+      height: auto;
+      object-fit: cover;
+      border-radius: 10px;
+      background: var(--bg);
+    }
+
+    .card-body { min-width: 0; flex: 1; }
+
+    .title {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+
+    .time {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+      font-weight: 500;
+    }
+
+    .pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .pill {
+      max-width: 100%;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(45, 212, 191, 0.2);
+      color: var(--navy);
+      font-size: 0.75rem;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .pill.more { background: var(--bg); color: var(--muted); }
+
+    .desc {
+      margin: 0;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+      line-height: 1.45;
+      font-size: 0.95rem;
+    }
+
+    .desc.clamp {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      overflow: hidden;
+    }
+
+    .desc a { color: var(--teal-deep); }
+
+    .more-btn {
+      margin-top: 4px;
+      padding: 0;
+      border: none;
+      background: none;
+      color: var(--teal-deep);
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+
+    .join {
+      align-self: flex-start;
+      display: inline-flex;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--teal);
+      color: var(--navy);
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .empty, .message {
+      margin: 28px 0 12px;
+      text-align: center;
+      color: var(--navy);
+    }
+
+    .empty { color: var(--muted); font-weight: 600; }
+
+    .message p { margin: 0 0 14px; line-height: 1.45; }
+
+    .retry, .load-more {
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-weight: 700;
+    }
+
+    .retry {
+      border: none;
+      background: var(--teal);
+      color: var(--navy);
+    }
+
+    .load-more {
+      display: block;
+      width: 100%;
+      margin-top: 16px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+
+    .month-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .month-title {
+      flex: 1 1 auto;
+      min-width: 0;
+      margin: 0;
+      text-align: center;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .icon-btn, .today-btn {
+      border: 1px solid var(--line);
+      background: #fff;
+      font-weight: 700;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      font-size: 1.25rem;
+      line-height: 1;
+    }
+
+    .today-btn {
+      padding: 8px 12px;
+      border-radius: 999px;
+    }
+
+    .weekdays, .days {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .weekdays { margin-top: 12px; }
+
+    .dow {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 0;
+    }
+
+    .dow-short { display: none; }
+
+    .day {
+      min-width: 0;
+      max-width: 100%;
+      min-height: 76px;
+      padding: 4px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      text-align: left;
+      overflow: hidden;
+    }
+
+    .day:hover { background: rgba(15, 23, 42, 0.04); }
+
+    .day.past { color: var(--muted); }
+
+    .day.outside:not(.today) { opacity: 0.45; }
+
+    .day.today { box-shadow: inset 0 0 0 2px var(--teal); }
+
+    .day.selected,
+    .day.selected:hover { background: rgba(45, 212, 191, 0.18); }
+
+    .num {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .day.today .num { color: var(--navy); font-weight: 800; }
+
+    .chip {
+      display: block;
+      margin-top: 3px;
+      padding: 1px 4px;
+      border-radius: 4px;
+      background: rgba(45, 212, 191, 0.22);
+      color: var(--navy);
+      font-size: 0.68rem;
+      font-weight: 700;
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .day.past .chip { background: var(--bg); color: var(--muted); }
+
+    .more-count {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 0.65rem;
+      font-weight: 700;
+    }
+
+    .dots { display: none; }
+
+    .dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--teal-deep);
+    }
+
+    .skeleton {
+      height: 96px;
+      margin-top: 12px;
+      border-radius: 16px;
+      background: linear-gradient(90deg, #e2e8f0 25%, #f8fafc 37%, #e2e8f0 63%);
+      background-size: 400% 100%;
+      animation: shimmer 1.4s ease infinite;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 100% 0; }
+      100% { background-position: 0 0; }
+    }
+
+    .powered {
+      margin: 28px 16px 16px;
+      text-align: center;
+      font-size: 0.8rem;
+    }
+
+    .powered a {
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .powered a:hover { color: var(--teal-deep); }
+
+    .sr {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 599px) {
+      .filter { margin-left: 0; flex: 1 1 100%; }
+      .filter-btn { width: 100%; }
+      .filter-label { max-width: none; flex: 1; text-align: left; }
+      .filter-panel { left: 0; width: auto; }
+      .thumb { width: 88px; flex-basis: 88px; }
+      .join { width: 100%; justify-content: center; }
+      .dow-long { display: none; }
+      .dow-short { display: inline; }
+      .weekdays, .days { gap: 2px; }
+      .day { min-height: 44px; text-align: center; padding: 4px 0; }
+      .chips { display: none; }
+      .dots { display: flex; justify-content: center; gap: 3px; margin-top: 4px; }
+      .month-title { font-size: 0.95rem; }
+      .icon-btn { width: 32px; height: 32px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .skeleton { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <main id="app"></main>
+  <p class="powered"><a href="https://sirkl.app" target="_blank" rel="noopener">Powered by Sirkl</a></p>
+  <script>
+    (function () {
+      var TZ = 'America/Los_Angeles';
+      var API = 'https://rgnftbxbecdybntpvatr.supabase.co/functions/v1/public-calendar';
+      var IMAGE_PREFIX = 'https://rgnftbxbecdybntpvatr.supabase.co/';
+      var DAY_MS = 24 * 60 * 60 * 1000;
+      var WINDOW_MS = 90 * DAY_MS;
+      var SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+      var cache = new Map();
+      var inflight = new Map();
+      var job = 0;
+      var state = {
+        slug: '',
+        calendar: null,
+        view: 'list',
+        listTab: 'upcoming',
+        activityId: null,
+        month: { year: 2026, month: 1 },
+        selectedKey: '',
+        selectionFor: '',
+        anchor: null,
+        limitAhead: null,
+        limitBack: null,
+        upcomingWindows: [],
+        pastWindows: [],
+        busy: false,
+        error: false,
+        notFound: false,
+        retry: null,
+        dropdownOpen: false,
+        activityQuery: '',
+        focusSearch: false,
+        expanded: new Set()
+      };
+
+      var dateFmt = new Intl.DateTimeFormat('en-US', {
+        timeZone: TZ,
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric'
+      });
+
+      function tzParts(date, options) {
+        var fmt = new Intl.DateTimeFormat('en-US', Object.assign({ timeZone: TZ }, options));
+        var map = {};
+        fmt.formatToParts(date).forEach(function (part) {
+          if (part.type !== 'literal') map[part.type] = part.value;
+        });
+        return map;
+      }
+
+      function zoneOffsetMs(instant) {
+        var map = tzParts(instant, {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hourCycle: 'h23'
+        });
+        var hour = Number(map.hour);
+        var day = Number(map.day);
+        var month = Number(map.month);
+        var year = Number(map.year);
+        if (hour === 24) {
+          hour = 0;
+          var next = new Date(Date.UTC(year, month - 1, day + 1));
+          year = next.getUTCFullYear();
+          month = next.getUTCMonth() + 1;
+          day = next.getUTCDate();
+        }
+        var asUTC = Date.UTC(year, month - 1, day, hour, Number(map.minute), Number(map.second));
+        return asUTC - instant.getTime();
+      }
+
+      function laWallToDate(year, month, day, hour, minute, second) {
+        var wall = Date.UTC(year, month - 1, day, hour, minute, second);
+        var utc = wall - zoneOffsetMs(new Date(wall));
+        utc = wall - zoneOffsetMs(new Date(utc));
+        return new Date(utc);
+      }
+
+      function laDateKey(date) {
+        var map = tzParts(date, { year: 'numeric', month: '2-digit', day: '2-digit' });
+        return map.year + '-' + map.month + '-' + map.day;
+      }
+
+      function addYmd(ymd, delta) {
+        var utc = new Date(Date.UTC(ymd.year, ymd.month - 1, ymd.day + delta));
+        return {
+          year: utc.getUTCFullYear(),
+          month: utc.getUTCMonth() + 1,
+          day: utc.getUTCDate()
+        };
+      }
+
+      function ymdKey(ymd) {
+        var month = String(ymd.month).padStart(2, '0');
+        var day = String(ymd.day).padStart(2, '0');
+        return ymd.year + '-' + month + '-' + day;
+      }
+
+      function addUtcMonths(date, count) {
+        var d = new Date(date.getTime());
+        var day = d.getUTCDate();
+        d.setUTCDate(1);
+        d.setUTCMonth(d.getUTCMonth() + count);
+        var last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+        d.setUTCDate(Math.min(day, last));
+        return d;
+      }
+
+      function cleanSpace(value) {
+        return String(value).replace(/[\u202f\u00a0]/g, ' ');
+      }
+
+      function formatClock(date) {
+        var map = tzParts(date, { hour: 'numeric', minute: '2-digit', hour12: true });
+        var hm = map.hour + ':' + map.minute;
+        var period = map.dayPeriod || '';
+        return { hm: hm, period: period, full: cleanSpace(hm + (period ? ' ' + period : '')) };
+      }
+
+      function formatTimeLine(event) {
+        var start = new Date(event.starts_at);
+        var datePart = cleanSpace(dateFmt.format(start));
+        var startTime = formatClock(start);
+        if (!event.ends_at) return datePart + ' · ' + startTime.full;
+        var end = new Date(event.ends_at);
+        if (isNaN(end.getTime())) return datePart + ' · ' + startTime.full;
+        var endTime = formatClock(end);
+        if (laDateKey(start) !== laDateKey(end)) {
+          return datePart + ' · ' + startTime.full + ' – ' + cleanSpace(dateFmt.format(end)) + ' · ' + endTime.full;
+        }
+        if (startTime.period && startTime.period === endTime.period) {
+          return datePart + ' · ' + startTime.hm + ' – ' + endTime.hm + ' ' + endTime.period;
+        }
+        return datePart + ' · ' + startTime.full + ' – ' + endTime.full;
+      }
+
+      function formatLongDate(key) {
+        var parts = key.split('-').map(Number);
+        var instant = laWallToDate(parts[0], parts[1], parts[2], 12, 0, 0);
+        var todayYear = Number(laDateKey(new Date()).slice(0, 4));
+        var opts = { timeZone: TZ, weekday: 'long', month: 'long', day: 'numeric' };
+        if (parts[0] !== todayYear) opts.year = 'numeric';
+        return new Intl.DateTimeFormat('en-US', opts).format(instant);
+      }
+
+      function formatMonthTitle(year, month) {
+        return new Intl.DateTimeFormat('en-US', {
+          timeZone: TZ,
+          month: 'long',
+          year: 'numeric'
+        }).format(laWallToDate(year, month, 1, 12, 0, 0));
+      }
+
+      function monthCells(year, month) {
+        var firstWeekday = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+        var daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+        var count = Math.ceil((firstWeekday + daysInMonth) / 7) * 7;
+        var cells = [];
+        for (var i = 0; i < count; i++) {
+          cells.push(addYmd({ year: year, month: month, day: 1 }, i - firstWeekday));
+        }
+        return cells;
+      }
+
+      function monthRange(year, month) {
+        var cells = monthCells(year, month);
+        var first = cells[0];
+        var last = cells[cells.length - 1];
+        var next = addYmd(last, 1);
+        return {
+          from: laWallToDate(first.year, first.month, first.day, 0, 0, 0),
+          to: laWallToDate(next.year, next.month, next.day, 0, 0, 0),
+          cells: cells
+        };
+      }
+
+      function windowKey(from, to) {
+        return from.toISOString() + '|' + to.toISOString();
+      }
+
+      function sameRange(a, b) {
+        return a.from.getTime() === b.from.getTime() && a.to.getTime() === b.to.getTime();
+      }
+
+      function hasRange(list, range) {
+        return list.some(function (item) { return sameRange(item, range); });
+      }
+
+      function nextUpcomingRange() {
+        var start = state.upcomingWindows.length
+          ? state.upcomingWindows[state.upcomingWindows.length - 1].to
+          : state.anchor;
+        if (start.getTime() >= state.limitAhead.getTime()) return null;
+        var endMs = Math.min(start.getTime() + WINDOW_MS, state.limitAhead.getTime());
+        if (endMs <= start.getTime()) return null;
+        return { from: new Date(start.getTime()), to: new Date(endMs) };
+      }
+
+      function nextPastRange() {
+        var end = state.pastWindows.length
+          ? state.pastWindows[state.pastWindows.length - 1].from
+          : state.anchor;
+        if (end.getTime() <= state.limitBack.getTime()) return null;
+        var startMs = Math.max(end.getTime() - WINDOW_MS, state.limitBack.getTime());
+        if (startMs >= end.getTime()) return null;
+        return { from: new Date(startMs), to: new Date(end.getTime()) };
+      }
+
+      function notFoundError() {
+        var err = new Error('not found');
+        err.notFound = true;
+        return err;
+      }
+
+      function fetchWindow(from, to) {
+        var key = windowKey(from, to);
+        if (cache.has(key)) return Promise.resolve(cache.get(key));
+        if (inflight.has(key)) return inflight.get(key);
+        var url = new URL(API);
+        url.searchParams.set('slug', state.slug);
+        url.searchParams.set('from', from.toISOString());
+        url.searchParams.set('to', to.toISOString());
+        var request = fetch(url.toString()).then(function (res) {
+          if (res.status === 404) throw notFoundError();
+          if (!res.ok) throw new Error('unavailable');
+          return res.json();
+        }).then(function (data) {
+          if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('unavailable');
+          if ((!data.calendar || typeof data.calendar !== 'object') && !state.calendar) {
+            throw new Error('unavailable');
+          }
+          cache.set(key, data);
+          return data;
+        }).finally(function () {
+          inflight.delete(key);
+        });
+        inflight.set(key, request);
+        return request;
+      }
+
+      function isCurrent(id) { return id === job; }
+
+      function cancelBusy() {
+        job += 1;
+        state.busy = false;
+        state.error = false;
+      }
+
+      function run(task, retry) {
+        var id = ++job;
+        state.busy = true;
+        state.error = false;
+        state.retry = retry || null;
+        render();
+        Promise.resolve().then(function () {
+          return task(id);
+        }).then(function () {
+          if (!isCurrent(id)) return;
+          state.busy = false;
+          state.error = false;
+          render();
+        }).catch(function (err) {
+          if (!isCurrent(id)) return;
+          state.busy = false;
+          if (err && err.notFound) {
+            state.notFound = true;
+            state.error = false;
+          } else {
+            state.error = true;
+          }
+          render();
+        });
+      }
+
+      function rememberCalendar(data) {
+        if (!data || !data.calendar || typeof data.calendar !== 'object') return;
+        state.calendar = data.calendar;
+        var name = textValue(data.calendar.name);
+        if (name) document.title = name + ' · Sirkl';
+      }
+
+      function textValue(value) {
+        if (typeof value === 'string') return value;
+        if (typeof value === 'number' && isFinite(value)) return String(value);
+        return '';
+      }
+
+      function loadRange(list, range) {
+        if (!range) return;
+        run(function (id) {
+          return fetchWindow(range.from, range.to).then(function (data) {
+            if (!isCurrent(id)) return;
+            rememberCalendar(data);
+            if (!hasRange(list, range)) list.push(range);
+          });
+        }, function () { loadRange(list, range); });
+      }
+
+      function loadUpcoming() { loadRange(state.upcomingWindows, nextUpcomingRange()); }
+      function loadPast() { loadRange(state.pastWindows, nextPastRange()); }
+
+      function ensureMonth() {
+        var range = monthRange(state.month.year, state.month.month);
+        if (cache.has(windowKey(range.from, range.to))) {
+          cancelBusy();
+          render();
+          return;
+        }
+        run(function (id) {
+          return fetchWindow(range.from, range.to).then(function (data) {
+            if (!isCurrent(id)) return;
+            rememberCalendar(data);
+          });
+        }, ensureMonth);
+      }
+
+      function shiftMonth(delta) {
+        var utc = new Date(Date.UTC(state.month.year, state.month.month - 1 + delta, 1));
+        state.month = { year: utc.getUTCFullYear(), month: utc.getUTCMonth() + 1 };
+        state.selectionFor = '';
+        ensureMonth();
+      }
+
+      function goToday() {
+        var key = laDateKey(new Date());
+        var parts = key.split('-').map(Number);
+        state.month = { year: parts[0], month: parts[1] };
+        state.selectedKey = key;
+        state.selectionFor = '';
+        ensureMonth();
+      }
+
+      function el(tag, props) {
+        var node = document.createElement(tag);
+        if (props) {
+          Object.keys(props).forEach(function (key) {
+            var value = props[key];
+            if (value == null || value === false) return;
+            if (key === 'class') node.className = value;
+            else if (key === 'text') node.textContent = String(value);
+            else if (key === 'hidden') node.hidden = true;
+            else node.setAttribute(key, String(value));
+          });
+        }
+        for (var i = 2; i < arguments.length; i++) {
+          var child = arguments[i];
+          if (child == null || child === false) continue;
+          node.appendChild(child);
+        }
+        return node;
+      }
+
+      function notifyHeight() {
+        var height = document.documentElement.scrollHeight;
+        var panel = document.querySelector('.filter-panel');
+        if (panel && !panel.hidden) {
+          var bottom = panel.getBoundingClientRect().bottom + window.scrollY;
+          if (bottom > height) height = Math.ceil(bottom);
+        }
+        window.parent.postMessage({ type: 'sirkl-calendar-height', height: height }, '*');
+      }
+
+      function sortKey(name) {
+        var raw = String(name || '');
+        var stripped = raw.replace(/[^\p{L}\p{N}]+/gu, '');
+        return stripped || raw;
+      }
+
+      function sortedActivities() {
+        var list = state.calendar && Array.isArray(state.calendar.sirkls) ? state.calendar.sirkls.slice() : [];
+        return list.filter(function (item) {
+          return item && item.id != null && textValue(item.name);
+        }).sort(function (a, b) {
+          var compared = sortKey(a.name).localeCompare(sortKey(b.name), undefined, { sensitivity: 'base', numeric: true });
+          if (compared) return compared;
+          return String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base' });
+        });
+      }
+
+      function matchesQuery(name, query) {
+        var q = String(query || '').trim().toLowerCase();
+        if (!q) return true;
+        if (String(name).toLowerCase().indexOf(q) !== -1) return true;
+        var strippedQuery = q.replace(/[^\p{L}\p{N}]+/gu, '');
+        if (!strippedQuery) return false;
+        return sortKey(name).toLowerCase().indexOf(strippedQuery) !== -1;
+      }
+
+      function showAllOption(query) {
+        var q = String(query || '').trim().toLowerCase();
+        return !q || 'all activities'.indexOf(q) !== -1;
+      }
+
+      function eventKey(event) {
+        if (event.id != null && event.id !== '') return String(event.id);
+        return String(event.starts_at) + '\n' + textValue(event.title);
+      }
+
+      function validEvent(event) {
+        return !!(event && event.starts_at && !isNaN(new Date(event.starts_at).getTime()));
+      }
+
+      function readEvents(data) {
+        if (!data || !Array.isArray(data.events)) return [];
+        return data.events.filter(validEvent);
+      }
+
+      function eventMatches(event) {
+        if (!state.activityId) return true;
+        var sirkls = Array.isArray(event.sirkls) ? event.sirkls : [];
+        return sirkls.some(function (item) {
+          return item && String(item.id) === String(state.activityId);
+        });
+      }
+
+      function collect(windows) {
+        var out = [];
+        var seen = new Set();
+        windows.forEach(function (range) {
+          readEvents(cache.get(windowKey(range.from, range.to))).forEach(function (event) {
+            var key = eventKey(event);
+            if (seen.has(key)) return;
+            seen.add(key);
+            out.push(event);
+          });
+        });
+        return out.filter(eventMatches);
+      }
+
+      function groupEvents(events, direction) {
+        var sorted = events.slice().sort(function (a, b) {
+          var delta = new Date(a.starts_at) - new Date(b.starts_at);
+          return direction === 'desc' ? -delta : delta;
+        });
+        var groups = [];
+        var index = new Map();
+        sorted.forEach(function (event) {
+          var key = laDateKey(new Date(event.starts_at));
+          var group = index.get(key);
+          if (!group) {
+            group = { key: key, events: [] };
+            index.set(key, group);
+            groups.push(group);
+          }
+          group.events.push(event);
+        });
+        return groups;
+      }
+
+      function isPastEvent(event) {
+        var end = event.ends_at ? new Date(event.ends_at) : new Date(event.starts_at);
+        if (isNaN(end.getTime())) end = new Date(event.starts_at);
+        return end.getTime() < Date.now();
+      }
+
+      function httpsUrl(url) {
+        if (typeof url !== 'string') return '';
+        try {
+          var parsed = new URL(url);
+          if (parsed.protocol !== 'https:') return '';
+          return parsed.href;
+        } catch (err) {
+          return '';
+        }
+      }
+
+      function splitUrl(raw) {
+        var hrefText = raw;
+        var trailing = '';
+        while (hrefText && /[.,;:!?)\]]$/.test(hrefText)) {
+          var ch = hrefText.charAt(hrefText.length - 1);
+          if (ch === ')') {
+            var opens = (hrefText.match(/\(/g) || []).length;
+            var closes = (hrefText.match(/\)/g) || []).length;
+            if (closes <= opens) break;
+          }
+          trailing = ch + trailing;
+          hrefText = hrefText.slice(0, -1);
+        }
+        return { hrefText: hrefText, trailing: trailing };
+      }
+
+      function appendLinkified(container, text) {
+        var value = String(text || '');
+        var re = /https?:\/\/[^\s<]+/gi;
+        var last = 0;
+        var match;
+        while ((match = re.exec(value))) {
+          if (match.index > last) {
+            container.appendChild(document.createTextNode(value.slice(last, match.index)));
+          }
+          var parts = splitUrl(match[0]);
+          var linked = false;
+          try {
+            var parsed = new URL(parts.hrefText);
+            if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+              var link = document.createElement('a');
+              link.href = parsed.href;
+              link.target = '_blank';
+              link.rel = 'noopener noreferrer';
+              link.textContent = parts.hrefText;
+              container.appendChild(link);
+              linked = true;
+            }
+          } catch (err) {
+            linked = false;
+          }
+          if (!linked) container.appendChild(document.createTextNode(parts.hrefText));
+          if (parts.trailing) container.appendChild(document.createTextNode(parts.trailing));
+          last = match.index + match[0].length;
+        }
+        if (last < value.length) container.appendChild(document.createTextNode(value.slice(last)));
+      }
+
+      function pillItems(event) {
+        var sirkls = Array.isArray(event.sirkls) ? event.sirkls : [];
+        var named = sirkls.filter(function (item) { return textValue(item && item.name); });
+        var main = state.calendar ? state.calendar.sirkl_id : null;
+        var others = named.filter(function (item) { return String(item.id) !== String(main); });
+        var list = others.length ? others : named;
+        return { shown: list.slice(0, 3), extra: Math.max(0, list.length - 3) };
+      }
+
+      function joinCode() {
+        var code = state.calendar && state.calendar.join_code;
+        if (typeof code === 'number' && isFinite(code)) return String(code);
+        if (typeof code === 'string' && code.trim()) return code.trim();
+        return '';
+      }
+
+      function actionLink() {
+        var code = joinCode();
+        var link = document.createElement('a');
+        link.className = 'join';
+        link.target = '_blank';
+        link.rel = 'noopener';
+        if (code) {
+          link.href = 'https://sirkl.app/join?code=' + encodeURIComponent(code);
+          link.textContent = 'Join on Sirkl';
+        } else {
+          link.href = 'https://sirkl.app/join';
+          link.textContent = 'Get the Sirkl app';
+        }
+        return link;
+      }
+
+      function toggleDesc(key, desc, button) {
+        if (state.expanded.has(key)) {
+          state.expanded.delete(key);
+          desc.dataset.expanded = '0';
+          desc.classList.add('clamp');
+          button.textContent = 'More';
+        } else {
+          state.expanded.add(key);
+          desc.dataset.expanded = '1';
+          desc.classList.remove('clamp');
+          button.textContent = 'Less';
+        }
+        notifyHeight();
+      }
+
+      function measureDescriptions() {
+        document.querySelectorAll('.desc').forEach(function (node) {
+          var button = node.nextElementSibling;
+          if (!button || !button.classList.contains('more-btn')) return;
+          if (node.dataset.expanded === '1') {
+            button.hidden = false;
+            button.textContent = 'Less';
+            return;
+          }
+          node.classList.add('clamp');
+          var clamped = node.getBoundingClientRect().height;
+          node.classList.remove('clamp');
+          var full = node.getBoundingClientRect().height;
+          if (full > clamped + 1) {
+            node.classList.add('clamp');
+            button.hidden = false;
+            button.textContent = 'More';
+          } else {
+            node.classList.remove('clamp');
+            button.hidden = true;
+          }
+        });
+      }
+
+      function createEventCard(event) {
+        var past = isPastEvent(event);
+        var key = eventKey(event);
+        var card = el('article', { class: past ? 'card past' : 'card' });
+        var main = el('div', { class: 'card-main' });
+        if (typeof event.image_url === 'string' && event.image_url.indexOf(IMAGE_PREFIX) === 0) {
+          var img = document.createElement('img');
+          img.className = 'thumb';
+          img.src = event.image_url;
+          img.alt = textValue(event.title);
+          img.loading = 'lazy';
+          img.decoding = 'async';
+          img.addEventListener('load', notifyHeight);
+          img.addEventListener('error', function () {
+            img.remove();
+            notifyHeight();
+          });
+          main.appendChild(img);
+        }
+        var body = el('div', { class: 'card-body' });
+        var title = el('h3', { class: 'title', text: textValue(event.title) || 'Untitled' });
+        var time = el('p', { class: 'time', text: formatTimeLine(event) });
+        body.appendChild(title);
+        body.appendChild(time);
+        var pills = pillItems(event);
+        if (pills.shown.length) {
+          var row = el('div', { class: 'pills' });
+          pills.shown.forEach(function (item) {
+            row.appendChild(el('span', { class: 'pill', text: textValue(item.name) }));
+          });
+          if (pills.extra) row.appendChild(el('span', { class: 'pill more', text: '+' + pills.extra }));
+          body.appendChild(row);
+        }
+        main.appendChild(body);
+        card.appendChild(main);
+        var description = textValue(event.description);
+        if (description.trim()) {
+          var wrap = el('div', { class: 'desc-wrap' });
+          var desc = el('p', { class: state.expanded.has(key) ? 'desc' : 'desc clamp' });
+          if (state.expanded.has(key)) desc.dataset.expanded = '1';
+          appendLinkified(desc, description);
+          var more = el('button', { class: 'more-btn', type: 'button', hidden: !state.expanded.has(key), text: state.expanded.has(key) ? 'Less' : 'More' });
+          more.addEventListener('click', function () { toggleDesc(key, desc, more); });
+          wrap.appendChild(desc);
+          wrap.appendChild(more);
+          card.appendChild(wrap);
+        }
+        if (!past) card.appendChild(actionLink());
+        return card;
+      }
+
+      function loadingBlock() {
+        var wrap = el('div', { class: 'skeletons' });
+        wrap.appendChild(el('p', { class: 'sr', text: 'Loading calendar' }));
+        for (var i = 0; i < 3; i++) wrap.appendChild(el('div', { class: 'skeleton' }));
+        return wrap;
+      }
+
+      function messageBlock(text, withRetry) {
+        var box = el('div', { class: 'message' });
+        box.appendChild(el('p', { text: text }));
+        if (withRetry) {
+          var button = el('button', { class: 'retry', type: 'button', text: 'Retry' });
+          button.addEventListener('click', function () {
+            if (typeof state.retry === 'function') state.retry();
+          });
+          box.appendChild(button);
+        }
+        return box;
+      }
+
+      function unavailableMessage() {
+        return messageBlock('This calendar is unavailable right now. Please try again later.', true);
+      }
+
+      function fillActivityOptions(box) {
+        box.replaceChildren();
+        var query = state.activityQuery;
+        var count = 0;
+        if (showAllOption(query)) {
+          box.appendChild(activityOption(null, 'All activities'));
+          count += 1;
+        }
+        sortedActivities().forEach(function (item) {
+          var name = textValue(item.name);
+          if (!matchesQuery(name, query)) return;
+          box.appendChild(activityOption(String(item.id), name));
+          count += 1;
+        });
+        if (!count) box.appendChild(el('p', { class: 'filter-empty', text: 'No activities found.' }));
+      }
+
+      function activityOption(id, name) {
+        var selected = id == null ? !state.activityId : String(state.activityId) === String(id);
+        var button = el('button', {
+          class: 'option',
+          type: 'button',
+          role: 'option',
+          'aria-selected': selected ? 'true' : 'false',
+          text: name
+        });
+        button.addEventListener('click', function () {
+          state.activityId = id;
+          state.dropdownOpen = false;
+          state.activityQuery = '';
+          render();
+        });
+        return button;
+      }
+
+      function buildHeader() {
+        var head = el('div', { class: 'cal-head' });
+        var icon = httpsUrl(state.calendar.icon_url);
+        if (icon) {
+          var img = document.createElement('img');
+          img.className = 'cal-icon';
+          img.src = icon;
+          img.alt = '';
+          img.width = 44;
+          img.height = 44;
+          img.addEventListener('error', function () {
+            img.remove();
+            notifyHeight();
+          });
+          head.appendChild(img);
+        }
+        var text = el('div');
+        text.appendChild(el('h1', { class: 'cal-name', text: textValue(state.calendar.name) || 'Calendar' }));
+        text.appendChild(el('p', { class: 'cal-sub', text: 'Events calendar' }));
+        head.appendChild(text);
+        return head;
+      }
+
+      function buildControls() {
+        var row = el('div', { class: 'controls' });
+        var segment = el('div', { class: 'segment', role: 'group', 'aria-label': 'Calendar view' });
+        segment.appendChild(viewButton('list', 'List'));
+        segment.appendChild(viewButton('month', 'Month'));
+        row.appendChild(segment);
+        row.appendChild(buildFilter());
+        return row;
+      }
+
+      function viewButton(view, label) {
+        var button = el('button', {
+          type: 'button',
+          text: label,
+          'aria-pressed': state.view === view ? 'true' : 'false'
+        });
+        button.addEventListener('click', function () {
+          if (state.view === view) return;
+          state.view = view;
+          state.dropdownOpen = false;
+          if (view === 'month') ensureMonth();
+          else {
+            cancelBusy();
+            render();
+          }
+        });
+        return button;
+      }
+
+      function buildFilter() {
+        var activities = sortedActivities();
+        var current = activities.find(function (item) { return String(item.id) === String(state.activityId); });
+        if (state.activityId && !current) state.activityId = null;
+        var label = current ? textValue(current.name) : 'All activities';
+        var root = el('div', { class: 'filter', id: 'activity-filter' });
+        var button = el('button', {
+          class: 'filter-btn',
+          type: 'button',
+          'aria-haspopup': 'listbox',
+          'aria-expanded': state.dropdownOpen ? 'true' : 'false',
+          'aria-controls': 'activity-options',
+          'aria-label': label
+        });
+        button.appendChild(el('span', { class: 'filter-label', text: label }));
+        button.appendChild(el('span', { 'aria-hidden': 'true', text: '▾' }));
+        button.addEventListener('click', function () {
+          state.dropdownOpen = !state.dropdownOpen;
+          state.activityQuery = '';
+          if (state.dropdownOpen) state.focusSearch = true;
+          render();
+        });
+        root.appendChild(button);
+        var panel = el('div', { class: 'filter-panel', hidden: !state.dropdownOpen });
+        var search = el('input', {
+          id: 'activity-search',
+          class: 'filter-search',
+          type: 'search',
+          placeholder: 'Search activities',
+          'aria-label': 'Search activities',
+          autocomplete: 'off',
+          spellcheck: 'false'
+        });
+        search.value = state.activityQuery;
+        search.addEventListener('input', function () {
+          state.activityQuery = search.value;
+          var box = document.getElementById('activity-options');
+          if (box) fillActivityOptions(box);
+          notifyHeight();
+        });
+        search.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape') {
+            state.dropdownOpen = false;
+            state.activityQuery = '';
+            render();
+            return;
+          }
+          if (event.key !== 'Enter') return;
+          event.preventDefault();
+          var first = document.querySelector('#activity-options .option');
+          if (first) first.click();
+        });
+        var list = el('div', { id: 'activity-options', role: 'listbox' });
+        fillActivityOptions(list);
+        panel.appendChild(search);
+        panel.appendChild(list);
+        root.appendChild(panel);
+        return root;
+      }
+
+      function buildTabs() {
+        var tabs = el('div', { class: 'tabs', role: 'tablist' });
+        tabs.appendChild(tabButton('upcoming', 'Upcoming'));
+        tabs.appendChild(tabButton('past', 'Past'));
+        return tabs;
+      }
+
+      function tabButton(id, label) {
+        var button = el('button', {
+          type: 'button',
+          role: 'tab',
+          text: label,
+          'aria-selected': state.listTab === id ? 'true' : 'false'
+        });
+        button.addEventListener('click', function () {
+          if (state.listTab === id) return;
+          state.listTab = id;
+          state.dropdownOpen = false;
+          if (id === 'past' && !state.pastWindows.length) loadPast();
+          else if (id === 'upcoming' && !state.upcomingWindows.length) loadUpcoming();
+          else {
+            cancelBusy();
+            render();
+          }
+        });
+        return button;
+      }
+
+      function buildList(parent) {
+        parent.appendChild(buildTabs());
+        var past = state.listTab === 'past';
+        var windows = past ? state.pastWindows : state.upcomingWindows;
+        var events = collect(windows);
+        if (state.busy && !events.length) {
+          parent.appendChild(loadingBlock());
+          return;
+        }
+        if (!state.busy && state.error && !events.length) {
+          parent.appendChild(unavailableMessage());
+          return;
+        }
+        if (!events.length) {
+          parent.appendChild(el('p', {
+            class: 'empty',
+            text: past ? 'No past events in this range.' : 'No upcoming events yet.'
+          }));
+        } else {
+          groupEvents(events, past ? 'desc' : 'asc').forEach(function (group) {
+            parent.appendChild(el('h2', { class: 'day-heading', text: formatLongDate(group.key) }));
+            group.events.forEach(function (event) {
+              parent.appendChild(createEventCard(event));
+            });
+          });
+        }
+        if (state.busy) parent.appendChild(loadingBlock());
+        else if (state.error) parent.appendChild(unavailableMessage());
+        else {
+          var more = past ? nextPastRange() : nextUpcomingRange();
+          if (more) {
+            var button = el('button', {
+              class: 'load-more',
+              type: 'button',
+              text: past ? 'Show earlier events' : 'Show later events'
+            });
+            button.addEventListener('click', past ? loadPast : loadUpcoming);
+            parent.appendChild(button);
+          }
+        }
+      }
+
+      function ensureSelection(events) {
+        var monthKey = state.month.year + '-' + String(state.month.month).padStart(2, '0');
+        if (state.selectionFor === monthKey && state.selectedKey) return;
+        var today = laDateKey(new Date());
+        var todayParts = today.split('-').map(Number);
+        if (todayParts[0] === state.month.year && todayParts[1] === state.month.month) {
+          state.selectedKey = today;
+        } else {
+          var first = '';
+          events.forEach(function (event) {
+            var key = laDateKey(new Date(event.starts_at));
+            var parts = key.split('-').map(Number);
+            if (parts[0] !== state.month.year || parts[1] !== state.month.month) return;
+            if (!first || key < first) first = key;
+          });
+          state.selectedKey = first || ymdKey({ year: state.month.year, month: state.month.month, day: 1 });
+        }
+        state.selectionFor = monthKey;
+      }
+
+      function eventsOnDay(events, key) {
+        return events.filter(function (event) {
+          return laDateKey(new Date(event.starts_at)) === key;
+        }).sort(function (a, b) {
+          return new Date(a.starts_at) - new Date(b.starts_at);
+        });
+      }
+
+      function buildMonth(parent) {
+        var nav = el('div', { class: 'month-nav' });
+        var prev = el('button', { class: 'icon-btn', type: 'button', text: '‹', 'aria-label': 'Previous month' });
+        var next = el('button', { class: 'icon-btn', type: 'button', text: '›', 'aria-label': 'Next month' });
+        prev.addEventListener('click', function () { shiftMonth(-1); });
+        next.addEventListener('click', function () { shiftMonth(1); });
+        var today = el('button', { class: 'today-btn', type: 'button', text: 'Today' });
+        today.addEventListener('click', goToday);
+        nav.appendChild(prev);
+        nav.appendChild(el('h2', { class: 'month-title', text: formatMonthTitle(state.month.year, state.month.month) }));
+        nav.appendChild(next);
+        nav.appendChild(today);
+        parent.appendChild(nav);
+
+        var range = monthRange(state.month.year, state.month.month);
+        var data = cache.get(windowKey(range.from, range.to));
+        if (!data) {
+          parent.appendChild(state.error && !state.busy ? unavailableMessage() : loadingBlock());
+          return;
+        }
+        var events = readEvents(data).filter(eventMatches);
+        ensureSelection(events);
+        var todayKey = laDateKey(new Date());
+        var weekdays = el('div', { class: 'weekdays' });
+        ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach(function (name) {
+          var cell = el('div', { class: 'dow' });
+          cell.appendChild(el('span', { class: 'dow-long', text: name }));
+          cell.appendChild(el('span', { class: 'dow-short', text: name.charAt(0) }));
+          weekdays.appendChild(cell);
+        });
+        parent.appendChild(weekdays);
+        var grid = el('div', { class: 'days' });
+        range.cells.forEach(function (ymd) {
+          var key = ymdKey(ymd);
+          var dayEvents = eventsOnDay(events, key);
+          var classes = ['day'];
+          if (ymd.month !== state.month.month || ymd.year !== state.month.year) classes.push('outside');
+          if (key < todayKey) classes.push('past');
+          if (key === todayKey) classes.push('today');
+          if (key === state.selectedKey) classes.push('selected');
+          var button = el('button', { class: classes.join(' '), type: 'button' });
+          button.setAttribute('aria-pressed', key === state.selectedKey ? 'true' : 'false');
+          if (key === todayKey) button.setAttribute('aria-current', 'date');
+          var countLabel = dayEvents.length === 1 ? '1 event' : dayEvents.length + ' events';
+          button.setAttribute('aria-label', formatLongDate(key) + ', ' + countLabel);
+          button.appendChild(el('span', { class: 'num', text: String(ymd.day) }));
+          var chips = el('div', { class: 'chips' });
+          dayEvents.slice(0, 2).forEach(function (event) {
+            chips.appendChild(el('span', { class: 'chip', text: textValue(event.title) || 'Untitled' }));
+          });
+          if (dayEvents.length > 2) chips.appendChild(el('span', { class: 'more-count', text: '+' + (dayEvents.length - 2) }));
+          button.appendChild(chips);
+          if (dayEvents.length) {
+            var dots = el('span', { class: 'dots', 'aria-hidden': 'true' });
+            dayEvents.slice(0, 3).forEach(function () {
+              dots.appendChild(el('span', { class: 'dot' }));
+            });
+            button.appendChild(dots);
+          }
+          button.addEventListener('click', function () {
+            state.selectedKey = key;
+            state.selectionFor = state.month.year + '-' + String(state.month.month).padStart(2, '0');
+            render();
+          });
+          grid.appendChild(button);
+        });
+        parent.appendChild(grid);
+
+        var selected = eventsOnDay(events, state.selectedKey);
+        parent.appendChild(el('h2', { class: 'day-heading', text: formatLongDate(state.selectedKey) }));
+        if (!selected.length) {
+          parent.appendChild(el('p', { class: 'empty', text: 'No events on this day.' }));
+        } else {
+          selected.forEach(function (event) { parent.appendChild(createEventCard(event)); });
+        }
+      }
+
+      function render() {
+        var app = document.getElementById('app');
+        var search = document.getElementById('activity-search');
+        var restoreSearch = !!(search && document.activeElement === search);
+        var selStart = restoreSearch ? search.selectionStart : 0;
+        var focusSearch = state.focusSearch;
+        state.focusSearch = false;
+        app.replaceChildren();
+        var wrap = el('div', { class: 'wrap' });
+        if (state.notFound) {
+          wrap.appendChild(messageBlock('Calendar not found.', false));
+        } else if (!state.calendar && state.busy) {
+          wrap.appendChild(loadingBlock());
+        } else if (!state.calendar && state.error) {
+          wrap.appendChild(unavailableMessage());
+        } else if (state.calendar) {
+          wrap.appendChild(buildHeader());
+          wrap.appendChild(buildControls());
+          if (state.view === 'month') buildMonth(wrap);
+          else buildList(wrap);
+        }
+        app.appendChild(wrap);
+        if (focusSearch) {
+          var opened = document.getElementById('activity-search');
+          if (opened) opened.focus();
+        } else if (restoreSearch) {
+          var input = document.getElementById('activity-search');
+          if (input) {
+            input.focus();
+            var pos = selStart == null ? input.value.length : selStart;
+            input.setSelectionRange(pos, pos);
+          }
+        }
+        requestAnimationFrame(function () {
+          measureDescriptions();
+          notifyHeight();
+        });
+      }
+
+      document.addEventListener('pointerdown', function (event) {
+        if (!state.dropdownOpen) return;
+        var root = document.getElementById('activity-filter');
+        if (root && root.contains(event.target)) return;
+        state.dropdownOpen = false;
+        state.activityQuery = '';
+        render();
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape' || !state.dropdownOpen) return;
+        state.dropdownOpen = false;
+        state.activityQuery = '';
+        render();
+      });
+
+      window.addEventListener('resize', function () {
+        measureDescriptions();
+        notifyHeight();
+      });
+
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(notifyHeight);
+
+      var params = new URLSearchParams(window.location.search);
+      var slug = (params.get('c') || '').trim().toLowerCase();
+      if (slug.length < 2 || slug.length > 40 || !SLUG_RE.test(slug)) {
+        state.notFound = true;
+        render();
+      } else {
+        state.slug = slug;
+        state.anchor = new Date();
+        state.limitAhead = addUtcMonths(state.anchor, 12);
+        state.limitBack = addUtcMonths(state.anchor, -12);
+        var todayParts = laDateKey(state.anchor).split('-').map(Number);
+        state.month = { year: todayParts[0], month: todayParts[1] };
+        loadUpcoming();
+      }
+    })();
+  </script>
+</body>
+</html>
