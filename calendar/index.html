@@ -592,7 +592,7 @@
       var state = {
         slug: '',
         calendar: null,
-        view: 'month',
+        view: 'list',
         listTab: 'upcoming',
         activityId: null,
         month: { year: 2026, month: 1 },
@@ -1663,7 +1663,7 @@
         state.limitBack = addUtcMonths(state.anchor, -12);
         var todayParts = laDateKey(state.anchor).split('-').map(Number);
         state.month = { year: todayParts[0], month: todayParts[1] };
-        ensureMonth();
+        loadUpcoming();
       }
     })();
   </script>
