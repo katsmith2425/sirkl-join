@@ -46,9 +46,13 @@
 
     .wrap {
       width: 100%;
-      max-width: 760px;
-      margin: 0 auto;
       padding: 20px 16px 0;
+      min-width: 0;
+    }
+
+    .cal-head,
+    .controls {
+      width: 100%;
       min-width: 0;
     }
 
@@ -56,7 +60,6 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      min-width: 0;
     }
 
     .cal-icon {
@@ -217,6 +220,10 @@
       font-size: 0.98rem;
       font-weight: 800;
       letter-spacing: -0.02em;
+    }
+
+    .card-grid {
+      min-width: 0;
     }
 
     .card {
@@ -457,6 +464,9 @@
       text-overflow: ellipsis;
     }
 
+    .chip.chip-wide,
+    .more-count.more-wide { display: none; }
+
     .day.past .chip { background: var(--bg); color: var(--muted); }
 
     .more-count {
@@ -516,6 +526,32 @@
       border: 0;
     }
 
+    @media (min-width: 600px) {
+      .wrap { padding-left: 24px; padding-right: 24px; }
+      .powered { margin-left: 24px; margin-right: 24px; }
+    }
+
+    @media (min-width: 900px) {
+      .card-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        margin-top: 10px;
+      }
+
+      .card-grid .card { margin-top: 0; }
+
+      .day { min-height: 128px; padding: 8px; }
+
+      .chip { font-size: 0.78rem; }
+
+      .chip.chip-wide { display: block; }
+
+      .more-count.more-mid { display: none; }
+
+      .more-count.more-wide { display: block; }
+    }
+
     @media (max-width: 599px) {
       .filter { margin-left: 0; flex: 1 1 100%; }
       .filter-btn { width: 100%; }
@@ -556,7 +592,7 @@
       var state = {
         slug: '',
         calendar: null,
-        view: 'list',
+        view: 'month',
         listTab: 'upcoming',
         activityId: null,
         month: { year: 2026, month: 1 },
@@ -1286,12 +1322,24 @@
           state.view = view;
           state.dropdownOpen = false;
           if (view === 'month') ensureMonth();
+          else showList();
+        });
+        return button;
+      }
+
+      function showList() {
+        if (state.listTab === 'past') {
+          if (!state.pastWindows.length) loadPast();
           else {
             cancelBusy();
             render();
           }
-        });
-        return button;
+        } else if (!state.upcomingWindows.length) {
+          loadUpcoming();
+        } else {
+          cancelBusy();
+          render();
+        }
       }
 
       function buildFilter() {
@@ -1403,9 +1451,11 @@
         } else {
           groupEvents(events, past ? 'desc' : 'asc').forEach(function (group) {
             parent.appendChild(el('h2', { class: 'day-heading', text: formatLongDate(group.key) }));
+            var cards = el('div', { class: 'card-grid' });
             group.events.forEach(function (event) {
-              parent.appendChild(createEventCard(event));
+              cards.appendChild(createEventCard(event));
             });
+            parent.appendChild(cards);
           });
         }
         if (state.busy) parent.appendChild(loadingBlock());
@@ -1499,10 +1549,18 @@
           button.setAttribute('aria-label', formatLongDate(key) + ', ' + countLabel);
           button.appendChild(el('span', { class: 'num', text: String(ymd.day) }));
           var chips = el('div', { class: 'chips' });
-          dayEvents.slice(0, 2).forEach(function (event) {
-            chips.appendChild(el('span', { class: 'chip', text: textValue(event.title) || 'Untitled' }));
+          dayEvents.slice(0, 3).forEach(function (event, index) {
+            chips.appendChild(el('span', {
+              class: index === 2 ? 'chip chip-wide' : 'chip',
+              text: textValue(event.title) || 'Untitled'
+            }));
           });
-          if (dayEvents.length > 2) chips.appendChild(el('span', { class: 'more-count', text: '+' + (dayEvents.length - 2) }));
+          if (dayEvents.length > 2) {
+            chips.appendChild(el('span', { class: 'more-count more-mid', text: '+' + (dayEvents.length - 2) }));
+          }
+          if (dayEvents.length > 3) {
+            chips.appendChild(el('span', { class: 'more-count more-wide', text: '+' + (dayEvents.length - 3) }));
+          }
           button.appendChild(chips);
           if (dayEvents.length) {
             var dots = el('span', { class: 'dots', 'aria-hidden': 'true' });
@@ -1525,7 +1583,9 @@
         if (!selected.length) {
           parent.appendChild(el('p', { class: 'empty', text: 'No events on this day.' }));
         } else {
-          selected.forEach(function (event) { parent.appendChild(createEventCard(event)); });
+          var selectedCards = el('div', { class: 'card-grid' });
+          selected.forEach(function (event) { selectedCards.appendChild(createEventCard(event)); });
+          parent.appendChild(selectedCards);
         }
       }
 
@@ -1603,7 +1663,7 @@
         state.limitBack = addUtcMonths(state.anchor, -12);
         var todayParts = laDateKey(state.anchor).split('-').map(Number);
         state.month = { year: todayParts[0], month: todayParts[1] };
-        loadUpcoming();
+        ensureMonth();
       }
     })();
   </script>
