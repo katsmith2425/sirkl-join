@@ -116,9 +116,9 @@ function textBlock(value) {
 
 function limitDescription(value) {
   const text = asText(value).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-  if (text.length <= 500) return text;
-  const head = text.slice(0, 500);
-  const endsOnBoundary = /\s/.test(head.charAt(head.length - 1)) || /\s/.test(text.charAt(500));
+  if (text.length <= 300) return text;
+  const head = text.slice(0, 300);
+  const endsOnBoundary = /\s/.test(head.charAt(head.length - 1)) || /\s/.test(text.charAt(300));
   if (endsOnBoundary) return head.replace(/\s+$/, '') + '…';
   const boundary = head.search(/\s\S*$/);
   if (boundary > 0) return head.slice(0, boundary).replace(/\s+$/, '') + '…';
