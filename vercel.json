@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/event", "destination": "/api/event" }
+  ]
+}
