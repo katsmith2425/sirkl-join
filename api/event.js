@@ -116,13 +116,15 @@ function textBlock(value) {
 
 function limitDescription(value) {
   const text = asText(value).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-  if (text.length <= 300) return text;
+  if (text.length <= 300) return { text: text, shortened: false };
   const head = text.slice(0, 300);
   const endsOnBoundary = /\s/.test(head.charAt(head.length - 1)) || /\s/.test(text.charAt(300));
-  if (endsOnBoundary) return head.replace(/\s+$/, '') + '…';
-  const boundary = head.search(/\s\S*$/);
-  if (boundary > 0) return head.slice(0, boundary).replace(/\s+$/, '') + '…';
-  return head + '…';
+  let shortened = head;
+  if (!endsOnBoundary) {
+    const boundary = head.search(/\s\S*$/);
+    if (boundary > 0) shortened = head.slice(0, boundary);
+  }
+  return { text: shortened.replace(/\s+$/, '') + '…', shortened: true };
 }
 
 const PIN = '<svg class="pin" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
@@ -206,6 +208,7 @@ const CSS = [
   '.place { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0 0; color: var(--navy); font-size: 1rem; font-weight: 600; line-height: 1.4; }',
   '.pin { flex: 0 0 auto; margin-top: 2px; color: var(--teal-deep); }',
   '.desc { margin: 18px 0 0; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.5; font-size: 1.02rem; }',
+  '.read-more { margin: 8px 0 0; font-size: 0.95rem; line-height: 1.45; }',
   '.host { margin-top: 22px; padding: 16px; border: 1px solid var(--line); border-radius: 18px; background: #fff; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06); }',
   '.host-kicker { margin: 0 0 12px; color: var(--muted); font-size: 0.95rem; font-weight: 600; }',
   '.host-row { display: flex; align-items: center; gap: 12px; min-width: 0; }',
@@ -217,7 +220,7 @@ const CSS = [
   '.btn { display: block; width: 100%; padding: 16px 18px; border-radius: 14px; border: 1.5px solid var(--teal); background: var(--teal); color: var(--navy); font: inherit; font-size: 1.02rem; font-weight: 800; line-height: 1.2; text-decoration: none; text-align: center; box-shadow: 0 10px 24px rgba(45, 212, 191, 0.35); }',
   '.btn:active { transform: scale(0.985); }',
   '.hint { margin: 16px 0 0; color: var(--muted); font-size: 0.95rem; line-height: 1.45; text-align: center; }',
-  '.hint a { color: var(--teal-deep); font-weight: 700; }',
+  '.hint a, .read-more a { color: var(--teal-deep); font-weight: 700; }',
   '.notice { margin: 8px 0 0; font-size: clamp(1.45rem, 5vw, 1.8rem); }',
   '.ended-title { margin: 12px 0 0; font-size: 1.15rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }',
 ].join('\n');
@@ -227,6 +230,7 @@ function okBody(event, id) {
   const when = formatWhen(event.starts_at, event.ends_at);
   const place = locationText(event.city);
   const description = limitDescription(event.description);
+  const appHref = 'sirkl://event?id=' + encodeURIComponent(asText(id));
   const sirklName = asText(event.sirkl_name).trim();
   const parentName = asText(event.parent_name).trim();
   const count = memberCount(event);
@@ -242,7 +246,12 @@ function okBody(event, id) {
   html += '<h1>' + textBlock(title || 'Event') + '</h1>';
   if (when) html += '<p class="when">' + textBlock(when) + '</p>';
   html += '<p class="place">' + PIN + '<span>' + textBlock(place) + '</span></p>';
-  if (description.trim()) html += '<p class="desc">' + textBlock(description) + '</p>';
+  if (description.text.trim()) {
+    html += '<p class="desc">' + textBlock(description.text) + '</p>';
+    if (description.shortened) {
+      html += '<p class="read-more"><a href="' + escapeHtml(appHref) + '">Read more in the Sirkl app</a></p>';
+    }
+  }
   html += '<section class="host">';
   html += '<p class="host-kicker">Hosted in</p>';
   html += '<div class="host-row">';
@@ -253,7 +262,6 @@ function okBody(event, id) {
   if (count != null) html += '<p class="host-members">' + textBlock(membersLabel(count)) + '</p>';
   html += '</div></div></section>';
   html += storeButtons();
-  const appHref = 'sirkl://event?id=' + encodeURIComponent(asText(id));
   html += '<p class="hint">Already have Sirkl? <a href="' + escapeHtml(appHref) + '">Open the app</a> and find ' +
     textBlock(sirklName || 'this Sirkl') +
     ' in Discover to ' + action + ' and RSVP.</p>';
