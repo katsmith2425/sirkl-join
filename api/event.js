@@ -162,7 +162,6 @@ function shell(options) {
     '</head>\n' +
     '<body>\n' +
     '  <main class="wrap">\n' +
-    '    <a class="brand-link" href="https://sirkl.app"><img class="brand" src="/assets/logo.png" alt="Sirkl" width="88" height="88"></a>\n' +
     options.body +
     '\n  </main>\n' +
     '</body>\n' +
@@ -190,8 +189,6 @@ const CSS = [
   'img { max-width: 100%; }',
   'a:focus-visible, .btn:focus-visible { outline: 3px solid rgba(45, 212, 191, 0.7); outline-offset: 2px; }',
   '.wrap { width: 100%; max-width: 600px; margin: 0 auto; padding: 28px 20px 48px; }',
-  '.brand-link { display: block; width: 88px; margin: 0 auto 22px; }',
-  '.brand { display: block; width: 88px; height: 88px; }',
   '.hero { display: block; width: 100%; height: auto; margin: 0 0 18px; border-radius: 18px; background: #fff; }',
   'h1 { margin: 0; font-size: clamp(1.6rem, 5vw, 2rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; overflow-wrap: anywhere; }',
   '.when { margin: 12px 0 0; color: var(--muted); font-size: 1rem; font-weight: 600; }',
@@ -209,11 +206,12 @@ const CSS = [
   '.btn { display: block; width: 100%; padding: 16px 18px; border-radius: 14px; border: 1.5px solid var(--teal); background: var(--teal); color: var(--navy); font: inherit; font-size: 1.02rem; font-weight: 800; line-height: 1.2; text-decoration: none; text-align: center; box-shadow: 0 10px 24px rgba(45, 212, 191, 0.35); }',
   '.btn:active { transform: scale(0.985); }',
   '.hint { margin: 16px 0 0; color: var(--muted); font-size: 0.95rem; line-height: 1.45; text-align: center; }',
+  '.hint a { color: var(--teal-deep); font-weight: 700; }',
   '.notice { margin: 8px 0 0; font-size: clamp(1.45rem, 5vw, 1.8rem); }',
   '.ended-title { margin: 12px 0 0; font-size: 1.15rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }',
 ].join('\n');
 
-function okBody(event) {
+function okBody(event, id) {
   const title = asText(event.title).trim();
   const when = formatWhen(event.starts_at, event.ends_at);
   const place = locationText(event.city);
@@ -244,7 +242,8 @@ function okBody(event) {
   if (count != null) html += '<p class="host-members">' + textBlock(membersLabel(count)) + '</p>';
   html += '</div></div></section>';
   html += storeButtons();
-  html += '<p class="hint">Already have Sirkl? Open the app and find ' +
+  const appHref = 'sirkl://event?id=' + encodeURIComponent(asText(id));
+  html += '<p class="hint">Already have Sirkl? <a href="' + escapeHtml(appHref) + '">Open the app</a> and find ' +
     textBlock(sirklName || 'this Sirkl') +
     ' in Discover to ' + action + ' and RSVP.</p>';
   return html;
@@ -287,7 +286,7 @@ function buildPage(status, id, event) {
       description: preview.description,
       image: preview.image,
       url: id ? pageUrl(id) : '',
-      body: okBody(record),
+      body: okBody(record, id),
     });
   }
   if (status === 'ended') {
