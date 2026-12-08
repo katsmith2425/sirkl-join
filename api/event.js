@@ -114,6 +114,17 @@ function textBlock(value) {
   return escapeHtml(asText(value).replace(/\r\n/g, '\n').replace(/\r/g, '\n'));
 }
 
+function limitDescription(value) {
+  const text = asText(value).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  if (text.length <= 500) return text;
+  const head = text.slice(0, 500);
+  const endsOnBoundary = /\s/.test(head.charAt(head.length - 1)) || /\s/.test(text.charAt(500));
+  if (endsOnBoundary) return head.replace(/\s+$/, '') + '…';
+  const boundary = head.search(/\s\S*$/);
+  if (boundary > 0) return head.slice(0, boundary).replace(/\s+$/, '') + '…';
+  return head + '…';
+}
+
 const PIN = '<svg class="pin" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
 
 function storeButtons() {
@@ -215,7 +226,7 @@ function okBody(event, id) {
   const title = asText(event.title).trim();
   const when = formatWhen(event.starts_at, event.ends_at);
   const place = locationText(event.city);
-  const description = asText(event.description).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const description = limitDescription(event.description);
   const sirklName = asText(event.sirkl_name).trim();
   const parentName = asText(event.parent_name).trim();
   const count = memberCount(event);
