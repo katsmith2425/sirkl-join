@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.sirkl.app",
+      "sha256_cert_fingerprints": [
+        "C7:A3:67:65:86:56:DD:9D:94:7C:D8:FA:8D:DB:81:75:E1:88:F7:43:55:5C:0C:77:D8:6A:BF:C9:52:F9:2B:0B"
+      ]
+    }
+  }
+]

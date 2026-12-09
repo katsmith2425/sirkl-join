@@ -1,0 +1,14 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["L2ZHCC37FX.com.sirkl.app"],
+        "components": [
+          { "/": "/join*" },
+          { "/": "/invite*" },
+          { "/": "/event*" }
+        ]
+      }
+    ]
+  }
+}
