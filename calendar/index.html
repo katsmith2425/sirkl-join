@@ -1046,7 +1046,7 @@
 
       function showAllOption(query) {
         var q = String(query || '').trim().toLowerCase();
-        return !q || 'all activities'.indexOf(q) !== -1;
+        return !q || 'all groups'.indexOf(q) !== -1;
       }
 
       function eventKey(event) {
@@ -1321,7 +1321,7 @@
         var query = state.activityQuery;
         var count = 0;
         if (showAllOption(query)) {
-          box.appendChild(activityOption(null, 'All activities'));
+          box.appendChild(activityOption(null, 'All groups'));
           count += 1;
         }
         sortedActivities().forEach(function (item) {
@@ -1446,7 +1446,7 @@
         var activities = sortedActivities();
         var current = activities.find(function (item) { return String(item.id) === String(state.activityId); });
         if (state.activityId && !current) state.activityId = null;
-        var label = current ? textValue(current.name) : 'All activities';
+        var label = current ? textValue(current.name) : 'All groups';
         var root = el('div', { class: 'filter', id: 'activity-filter' });
         var button = el('button', {
           class: 'filter-btn',
@@ -1470,8 +1470,8 @@
           id: 'activity-search',
           class: 'filter-search',
           type: 'search',
-          placeholder: 'Search activities',
-          'aria-label': 'Search activities',
+          placeholder: 'Search groups',
+          'aria-label': 'Search groups',
           autocomplete: 'off',
           spellcheck: 'false'
         });
