@@ -185,6 +185,8 @@ function shell(options) {
     '    <a href="/privacy">Privacy Policy</a>\n' +
     '    <span aria-hidden="true">·</span>\n' +
     '    <a href="/terms">Terms of Service</a>\n' +
+    '    <span aria-hidden="true">·</span>\n' +
+    '    <a href="/delete-account">Delete Account</a>\n' +
     '  </footer>\n' +
     '</body>\n' +
     '</html>\n';
