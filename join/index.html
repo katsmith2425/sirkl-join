@@ -29,9 +29,9 @@
     body {
       min-height: 100dvh;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: center;
-      padding: 28px 20px;
+      padding: 28px 20px 20px;
       background:
         radial-gradient(1200px 500px at 50% -10%, rgba(45, 212, 191, 0.18), transparent 55%),
         var(--bg);
@@ -43,6 +43,7 @@
     main {
       width: 100%;
       max-width: 420px;
+      margin: auto;
       text-align: center;
     }
 
@@ -153,6 +154,27 @@
       outline: 3px solid rgba(45, 212, 191, 0.7);
       outline-offset: 2px;
     }
+
+    .legal-footer {
+      margin-top: 28px;
+      text-align: center;
+      font-size: 15px;
+      line-height: 1.4;
+    }
+
+    .legal-footer a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+
+    .legal-footer a:hover {
+      color: var(--navy);
+    }
+
+    .legal-footer span {
+      margin: 0 0.35em;
+      color: #94a3b8;
+    }
   </style>
 </head>
 <body>
@@ -174,6 +196,12 @@
       <a id="android-btn" class="btn subdued" href="https://play.google.com/store/apps/details?id=com.sirkl.app&amp;pcampaignid=web_share">Install for Android</a>
     </div>
   </main>
+
+  <footer class="legal-footer">
+    <a href="/privacy">Privacy Policy</a>
+    <span aria-hidden="true">·</span>
+    <a href="/terms">Terms of Service</a>
+  </footer>
 
   <script>
     (function () {

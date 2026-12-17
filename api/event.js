@@ -1,4 +1,5 @@
 const API = 'https://rgnftbxbecdybntpvatr.supabase.co/functions/v1/public-event';
+const SUPABASE_IMAGE_PREFIX = 'https://rgnftbxbecdybntpvatr.supabase.co/';
 const PAGE_ORIGIN = 'https://sirkl.app/event';
 const DEFAULT_OG_IMAGE = 'https://sirkl.app/assets/og-image.jpg';
 const APP_STORE = 'https://apps.apple.com/us/app/sirkl-private-groups/id6781485563';
@@ -31,6 +32,11 @@ function httpsUrl(value) {
   } catch (err) {
     return '';
   }
+}
+
+function supabaseImage(value) {
+  const url = httpsUrl(value);
+  return url.startsWith(SUPABASE_IMAGE_PREFIX) ? url : '';
 }
 
 function readId(req) {
@@ -168,15 +174,18 @@ function shell(options) {
     '  <meta name="twitter:description" content="' + attr(description) + '">\n' +
     '  <meta name="twitter:image" content="' + attr(image) + '">\n' +
     '  <link rel="icon" href="/assets/logo.png" type="image/png">\n' +
-    '  <link rel="preconnect" href="https://fonts.googleapis.com">\n' +
-    '  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n' +
-    '  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">\n' +
+    '  <link rel="stylesheet" href="/assets/fonts/fonts.css">\n' +
     '  <style>\n' + CSS + '\n  </style>\n' +
     '</head>\n' +
     '<body>\n' +
     '  <main class="wrap">\n' +
     options.body +
     '\n  </main>\n' +
+    '  <footer class="legal-footer">\n' +
+    '    <a href="/privacy">Privacy Policy</a>\n' +
+    '    <span aria-hidden="true">·</span>\n' +
+    '    <a href="/terms">Terms of Service</a>\n' +
+    '  </footer>\n' +
     '</body>\n' +
     '</html>\n';
 }
@@ -201,7 +210,7 @@ const CSS = [
   '}',
   'img { max-width: 100%; }',
   'a:focus-visible, .btn:focus-visible { outline: 3px solid rgba(45, 212, 191, 0.7); outline-offset: 2px; }',
-  '.wrap { width: 100%; max-width: 600px; margin: 0 auto; padding: 28px 20px 48px; }',
+  '.wrap { width: 100%; max-width: 600px; margin: 0 auto; padding: 28px 20px 8px; }',
   '.hero { display: block; width: 100%; height: auto; margin: 0 0 18px; border-radius: 18px; background: #fff; }',
   'h1 { margin: 0; font-size: clamp(1.6rem, 5vw, 2rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; overflow-wrap: anywhere; }',
   '.when { margin: 12px 0 0; color: var(--muted); font-size: 1rem; font-weight: 600; }',
@@ -223,6 +232,10 @@ const CSS = [
   '.hint a, .read-more a { color: var(--teal-deep); font-weight: 700; }',
   '.notice { margin: 8px 0 0; font-size: clamp(1.45rem, 5vw, 1.8rem); }',
   '.ended-title { margin: 12px 0 0; font-size: 1.15rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }',
+  '.legal-footer { max-width: 600px; margin: 0 auto; padding: 20px 20px 32px; text-align: center; font-size: 15px; line-height: 1.4; }',
+  '.legal-footer a { color: var(--muted); text-decoration: none; }',
+  '.legal-footer a:hover { color: var(--navy); }',
+  '.legal-footer span { margin: 0 0.35em; color: #94a3b8; }',
 ].join('\n');
 
 function okBody(event, id) {
@@ -234,8 +247,8 @@ function okBody(event, id) {
   const sirklName = asText(event.sirkl_name).trim();
   const parentName = asText(event.parent_name).trim();
   const count = memberCount(event);
-  const image = httpsUrl(event.image_url);
-  const icon = httpsUrl(event.sirkl_icon_url) || '/assets/logo.png';
+  const image = supabaseImage(event.image_url);
+  const icon = supabaseImage(event.sirkl_icon_url) || '/assets/logo.png';
   const approval = event.join_requires_approval === true;
   const action = approval ? 'request to join' : 'join';
 
@@ -292,7 +305,7 @@ function previewCopy(event) {
   return {
     title: title,
     description: parts.join(' · '),
-    image: httpsUrl(event.image_url) || httpsUrl(event.sirkl_icon_url) || DEFAULT_OG_IMAGE,
+    image: supabaseImage(event.image_url) || supabaseImage(event.sirkl_icon_url) || DEFAULT_OG_IMAGE,
   };
 }
 
@@ -313,7 +326,7 @@ function buildPage(status, id, event) {
     return shell({
       title: title,
       description: 'This event has ended',
-      image: httpsUrl(record.image_url) || httpsUrl(record.sirkl_icon_url) || DEFAULT_OG_IMAGE,
+      image: supabaseImage(record.image_url) || supabaseImage(record.sirkl_icon_url) || DEFAULT_OG_IMAGE,
       url: id ? pageUrl(id) : '',
       body: endedBody(record),
     });
