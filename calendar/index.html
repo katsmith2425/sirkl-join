@@ -114,6 +114,18 @@
       color: var(--navy);
     }
 
+    .control-side {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      margin-left: auto;
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    .control-side .filter { margin-left: 0; }
+
     .filter {
       position: relative;
       margin-left: auto;
@@ -556,6 +568,9 @@
     }
 
     @media (max-width: 599px) {
+      .control-side { margin-left: 0; flex: 1 1 100%; align-items: stretch; }
+      .control-side .filter { flex: none; width: 100%; }
+      .control-side .segment button { flex: 1; padding-left: 10px; padding-right: 10px; }
       .filter { margin-left: 0; flex: 1 1 100%; }
       .filter-btn { width: 100%; }
       .filter-label { max-width: none; flex: 1; text-align: left; }
@@ -598,6 +613,7 @@
         calendar: null,
         view: 'list',
         listTab: 'upcoming',
+        type: '',
         activityId: null,
         month: { year: 2026, month: 1 },
         selectedKey: '',
@@ -764,7 +780,8 @@
       }
 
       function windowKey(from, to) {
-        return from.toISOString() + '|' + to.toISOString();
+        var type = state.type === 'events' || state.type === 'sports' ? state.type : 'all';
+        return type + '|' + from.toISOString() + '|' + to.toISOString();
       }
 
       function sameRange(a, b) {
@@ -809,6 +826,7 @@
         url.searchParams.set('slug', state.slug);
         url.searchParams.set('from', from.toISOString());
         url.searchParams.set('to', to.toISOString());
+        if (state.type === 'events' || state.type === 'sports') url.searchParams.set('type', state.type);
         var request = fetch(url.toString()).then(function (res) {
           if (res.status === 404) throw notFoundError();
           if (!res.ok) throw new Error('unavailable');
@@ -955,10 +973,61 @@
         return stripped || raw;
       }
 
+      function calendarTypeFromQuery(params) {
+        var type = (params.get('type') || '').trim().toLowerCase();
+        if (type === 'events' || type === 'sports') return type;
+        return '';
+      }
+
+      function writeTypeUrl() {
+        var url = new URL(window.location.href);
+        if (state.type === 'events' || state.type === 'sports') url.searchParams.set('type', state.type);
+        else url.searchParams.delete('type');
+        var next = url.pathname + url.search + url.hash;
+        if (next !== window.location.pathname + window.location.search + window.location.hash) {
+          history.replaceState(null, '', next);
+        }
+      }
+
+      function hasCategories() {
+        return !!(state.calendar && state.calendar.has_categories === true);
+      }
+
+      function activityInType(item) {
+        if (state.type !== 'events' && state.type !== 'sports') return true;
+        var categories = item && Array.isArray(item.categories) ? item.categories : [];
+        for (var i = 0; i < categories.length; i++) {
+          if (String(categories[i]) === state.type) return true;
+        }
+        return false;
+      }
+
+      function pruneActivity() {
+        if (!state.activityId) return;
+        var stillThere = sortedActivities().some(function (item) {
+          return String(item.id) === String(state.activityId);
+        });
+        if (!stillThere) state.activityId = null;
+      }
+
+      function setCalendarType(type) {
+        if (state.type === type) return;
+        state.type = type;
+        state.dropdownOpen = false;
+        state.activityQuery = '';
+        writeTypeUrl();
+        pruneActivity();
+        state.upcomingWindows = [];
+        state.pastWindows = [];
+        if (state.view === 'month') ensureMonth();
+        else if (state.listTab === 'past') loadPast();
+        else loadUpcoming();
+      }
+
       function sortedActivities() {
         var list = state.calendar && Array.isArray(state.calendar.sirkls) ? state.calendar.sirkls.slice() : [];
         return list.filter(function (item) {
-          return item && item.id != null && textValue(item.name);
+          return item && item.id != null && textValue(item.name) && activityInType(item);
         }).sort(function (a, b) {
           var compared = sortKey(a.name).localeCompare(sortKey(b.name), undefined, { sensitivity: 'base', numeric: true });
           if (compared) return compared;
@@ -1311,8 +1380,35 @@
         segment.appendChild(viewButton('list', 'List'));
         segment.appendChild(viewButton('month', 'Month'));
         row.appendChild(segment);
-        row.appendChild(buildFilter());
+        if (hasCategories()) {
+          var side = el('div', { class: 'control-side' });
+          side.appendChild(buildTypePicker());
+          side.appendChild(buildFilter());
+          row.appendChild(side);
+        } else {
+          row.appendChild(buildFilter());
+        }
         return row;
+      }
+
+      function buildTypePicker() {
+        var segment = el('div', { class: 'segment', role: 'group', 'aria-label': 'Event type' });
+        segment.appendChild(typeButton('', 'All'));
+        segment.appendChild(typeButton('events', 'Events'));
+        segment.appendChild(typeButton('sports', 'Sports Activities'));
+        return segment;
+      }
+
+      function typeButton(type, label) {
+        var button = el('button', {
+          type: 'button',
+          text: label,
+          'aria-pressed': state.type === type ? 'true' : 'false'
+        });
+        button.addEventListener('click', function () {
+          setCalendarType(type);
+        });
+        return button;
       }
 
       function viewButton(view, label) {
@@ -1656,6 +1752,7 @@
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(notifyHeight);
 
       var params = new URLSearchParams(window.location.search);
+      state.type = calendarTypeFromQuery(params);
       var slug = (params.get('c') || '').trim().toLowerCase();
       if (slug.length < 2 || slug.length > 40 || !SLUG_RE.test(slug)) {
         state.notFound = true;
